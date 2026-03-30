@@ -1,0 +1,7 @@
+logging {
+	level = "info"
+}
+
+prometheus.exporter.windows "windows_exporter" {
+
+}

@@ -1,0 +1,37 @@
+- name: Подготовка папки для файлов
+  ansible.windows.win_file:
+    path: C:\temp
+    state: directory
+
+- name: Скачивание файла
+  ansible.windows.win_get_url:
+    url: "{{ roles_windows_alloy_url }}"
+    dest: C:\temp\alloy-installer-windows-amd64.exe
+
+- name: Установка
+  ansible.windows.win_package:
+    path: C:\temp\alloy-installer-windows-amd64.exe
+    arguments: /S /DISABLEREPORTING=yes /DISABLEPROFILING=yes
+    state: present
+
+- name: Копирование конфига
+  ansible.windows.win_copy:
+    src: config.alloy
+    dest: C:\Program Files\GrafanaLabs\Alloy\config.alloy
+
+- name: Редактирование сервиса
+  ansible.windows.win_regedit:
+    path: HKLM:\Software\GrafanaLabs\Alloy
+    name: Arguments
+    data:
+      - run
+      - C:\Program Files\GrafanaLabs\Alloy\config.alloy
+      - --storage.path=C:\ProgramData\GrafanaLabs\Alloy\data
+      - --server.http.listen-addr={{ roles_windows_alloy_listen }}
+    type: multistring
+
+- name: Перезапуск сервиса
+  ansible.windows.win_service:
+    name: Alloy
+    state: restarted
+  ignore_errors: "{{ ansible_check_mode }}"
